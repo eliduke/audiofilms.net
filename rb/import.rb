@@ -26,7 +26,7 @@ require_relative 'sluggit'
 # that and then paste it in with the script up above. The script
 # then automatically creates the necessary file with the output.
 #
-# napoleon-dynamite.md
+# napoleon-dynamite-2004.md
 
 Tmdb::Api.key(ENV['TMDB_API_KEY'])
 
@@ -34,17 +34,20 @@ input_ids = ARGV
 
 if input_ids.empty?
   puts "You must provide at least one movie id (from themoviedb.org), like this:\n\n"
-  puts "$ ruby tmdb.rb 81933\n\n"
+  puts "$ bundle exec ruby tmdb.rb 81933\n\n"
   puts "Or you can provide multiple ids at once, like this:\n\n"
-  puts "$ ruby tmdb.rb 666 665 664\n\n"
+  puts "$ bundle exec ruby tmdb.rb 666 665 664\n\n"
   return
 end
 
-puts "Creating _film files..."
+puts "\nHere we go to the lovely land of AudioFilms!\n\n"
+
 input_ids.each do |id|
-  movie = Tmdb::Movie.detail(id)
-  title = movie['original_title']
-  slug  = sluggit(title, movie['release_date'])
+  movie    = Tmdb::Movie.detail(id)
+  title    = movie['original_title']
+  poster   = movie['poster_path']
+  released = movie['release_date']
+  slug     = sluggit(title, released)
 
   # RETURN because the episode has already been imported!
   if File.exist?("_films/#{slug}.md")
@@ -52,15 +55,17 @@ input_ids.each do |id|
     return
   end
 
-  puts "* Creating #{title} film file..."
+  puts "=> Processing files for #{title}..."
+
+  puts "* Creating _film file 👍🏻"
   File.open("_films/#{slug}.md", "w") do |f|
     f.write(
     <<~EOS
     ---
-    tmdb-id: #{movie['id']}
+    tmdb-id: #{id}
     layout: film
     added: #{Date.today.strftime("%F")}
-    released: #{movie['release_date']}
+    released: #{released}
     slug: #{slug}
     title: >
       #{title}
@@ -71,5 +76,12 @@ input_ids.each do |id|
     )
   end
 
-  puts "SUCCESS!!"
+  puts "* Saving poster to the Desktop 👍🏻"
+  URI.open("https://image.tmdb.org/t/p/w780#{poster}") do |jpg|
+    File.open("/Users/eli/Desktop/#{slug}.jpg", 'w+b') do |file|
+      file.write(jpg.read)
+    end
+  end
+
+  puts "SUCCESS - #{title} files were processed!\n\n"
 end
